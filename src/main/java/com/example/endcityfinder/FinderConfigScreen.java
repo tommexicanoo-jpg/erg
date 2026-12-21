@@ -57,7 +57,7 @@ public class FinderConfigScreen extends Screen {
     @Override
     public void onClose() {
         FinderConfig.save();
-        this.minecraft.setScreen(parent);
+        this.minecraft.gui.setScreen(parent);
     }
 
     private static class IntSlider extends AbstractSliderButton {

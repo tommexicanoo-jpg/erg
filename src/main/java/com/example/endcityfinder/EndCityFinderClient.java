@@ -4,7 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
@@ -13,6 +13,7 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.Identifier;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.level.ChunkPos;
@@ -21,7 +22,6 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.Vec3;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -48,10 +48,12 @@ public class EndCityFinderClient implements ClientModInitializer {
     public void onInitializeClient() {
         FinderConfig.load();
 
-        toggleKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
-                "key.endcityfinder.toggle", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, KeyMapping.Category.MISC));
-        menuKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
-                "key.endcityfinder.menu", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_O, KeyMapping.Category.MISC));
+        KeyMapping.Category category = KeyMapping.Category.register(
+                Identifier.fromNamespaceAndPath("endcityfinder", "main"));
+        toggleKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.endcityfinder.toggle", InputConstants.Type.KEYBOARD, InputConstants.KEY_K, category));
+        menuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.endcityfinder.menu", InputConstants.Type.KEYBOARD, InputConstants.KEY_O, category));
 
         ClientChunkEvents.CHUNK_LOAD.register((level, chunk) -> {
             if (!FinderConfig.get().enabled || level.dimension() != Level.END) return;
@@ -77,12 +79,12 @@ public class EndCityFinderClient implements ClientModInitializer {
             cfg.enabled = !cfg.enabled;
             FinderConfig.save();
             if (mc.player != null) {
-                mc.gui.getChat().addMessage(Component.literal("[EndCityFinder] " + (cfg.enabled ? "ACTIVADO" : "DESACTIVADO"))
+                mc.player.sendSystemMessage(Component.literal("[EndCityFinder] " + (cfg.enabled ? "ACTIVADO" : "DESACTIVADO"))
                         .withStyle(cfg.enabled ? ChatFormatting.GREEN : ChatFormatting.RED));
             }
         }
         while (menuKey.consumeClick()) {
-            mc.setScreen(new FinderConfigScreen(mc.screen));
+            mc.gui.setScreen(new FinderConfigScreen(null));
         }
 
         ClientLevel level = mc.level;
@@ -130,7 +132,7 @@ public class EndCityFinderClient implements ClientModInitializer {
     }
 
     private void alert(Minecraft mc, int count, BlockPos pos, ChunkPos cp) {
-        mc.gui.getChat().addMessage(Component.literal(
+        mc.player.sendSystemMessage(Component.literal(
                         "[EndCityFinder] " + count + (count == 1 ? " cofre" : " cofres")
                                 + " en chunk " + cp.x() + ", " + cp.z()
                                 + " -> " + pos.getX() + " " + pos.getY() + " " + pos.getZ())
@@ -138,7 +140,7 @@ public class EndCityFinderClient implements ClientModInitializer {
 
         float vol = FinderConfig.get().volume / 100.0f;
         if (vol > 0f) {
-            mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BELL.value(), 1.4f, vol));
+            mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BELL, 1.4f, vol));
         }
     }
 
